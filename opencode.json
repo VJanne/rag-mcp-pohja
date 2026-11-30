@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "dokumentit": {
+      "type": "local",
+      "command": ["uv", "run", "palvelin.py"],
+      "enabled": true
+    }
+  }
+}

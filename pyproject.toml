@@ -1,0 +1,6 @@
+[project]
+name = "rag-mcp-pohja"
+version = "0.1.0"
+description = "Tehtäväpohja: MCP-palvelin, joka hakee omista dokumenteista ChromaDB:n avulla"
+requires-python = ">=3.10,<3.13"
+dependencies = ["chromadb", "mcp[cli]<2"]

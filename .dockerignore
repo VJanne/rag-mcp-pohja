@@ -1,0 +1,5 @@
+.git
+.venv
+chroma
+__pycache__
+kuvat

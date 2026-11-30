@@ -1,0 +1,22 @@
+{
+  "name": "rag-mcp-pohja",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/app,type=bind",
+  "workspaceFolder": "/app",
+  // SELinux (Fedora + Podman) estää muuten pääsyn liitettyyn kansioon.
+  // Muissa ympäristöissä asetus ei haittaa.
+  "runArgs": ["--security-opt", "label=disable"],
+  "forwardPorts": [6274, 6277],
+  "postCreateCommand": "./run.sh lisaa",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"],
+      "settings": {
+        "python.defaultInterpreterPath": "/opt/venv/bin/python"
+      }
+    }
+  }
+}
