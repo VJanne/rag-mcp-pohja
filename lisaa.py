@@ -5,9 +5,9 @@ Aja tämä aina, kun docs/-kansion sisältö muuttuu:
     uv run lisaa.py
 """
 
-import chromadb
+import os
 
-from yhteinen import CHROMA_KANSIO, DOCS_KANSIO, KOKOELMA
+from yhteinen import DOCS_KANSIO, hae_kokoelma
 
 # Palan enimmäiskoko merkkeinä. Pienemmät palat antavat tarkempia osumia,
 # isommat palat enemmän asiayhteyttä.
@@ -41,13 +41,9 @@ def pilko(teksti: str) -> list[str]:
 
 
 def main():
-    client = chromadb.PersistentClient(path=str(CHROMA_KANSIO))
     # Tyhjennetään vanha kokoelma, jotta poistetut dokumentit eivät jää hakuun.
-    try:
-        client.delete_collection(KOKOELMA)
-    except Exception:
-        pass
-    col = client.get_or_create_collection(KOKOELMA)
+    col = hae_kokoelma(tyhjenna=True)
+    print(f"Embedding-malli: {os.environ.get('EMBEDDING_MALLI', 'Chroman oletus (all-MiniLM-L6-v2)')}\n")
 
     tiedostot = sorted(
         p for p in DOCS_KANSIO.iterdir() if p.suffix in (".md", ".txt")

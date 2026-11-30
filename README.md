@@ -157,6 +157,65 @@ Aja `./run.sh lisaa`, käynnistä OpenCode uudelleen ja kysy aiheeseen liittyvä
 
 Tätä kutsutaan epäsuoraksi kehoteinjektioksi (indirect prompt injection). Kielimalli ei erota luotettavia ohjeita tekstistä, jonka se lukee työkalun kautta.
 
+## Lisätehtävä: monikielinen embedding-malli
+
+Chroman oletusmalli `all-MiniLM-L6-v2` toimii ilman verkkoyhteyttä, mutta se on koulutettu pääasiassa englanniksi. Siksi suomenkieliset haut osuvat usein väärään dokumenttiin. Esimerkiksi esimerkkidokumenteilla kysymys "kadotin avaimen" löytää ensin pyykkituvan ohjeen.
+
+Pohja osaa käyttää myös monikielistä embedding-mallia mistä tahansa OpenAI-yhteensopivasta rajapinnasta. Malli valitaan ympäristömuuttujilla:
+
+| Muuttuja | Merkitys | Oletus |
+|---|---|---|
+| `EMBEDDING_MALLI` | mallin nimi; jos tyhjä, käytetään Chroman oletusmallia | (tyhjä) |
+| `EMBEDDING_BASE_URL` | rajapinnan osoite | `https://openrouter.ai/api/v1` |
+| `EMBEDDING_API_KEY` | API-avain | (pakollinen, jos malli on asetettu) |
+
+### Suositeltuja malleja
+
+| Palvelu | `EMBEDDING_BASE_URL` | `EMBEDDING_MALLI` | Huomioita |
+|---|---|---|---|
+| OpenRouter | (oletus) | `baai/bge-m3` | Monikielinen malli, joka tukee myös suomea. Hinta on noin 0,01 dollaria miljoonalta tokenilta, joten tehtävän dokumenttimäärällä se on käytännössä ilmainen. **Suositus.** |
+| OpenRouter | (oletus) | `nvidia/nemotron-3.5-embed-1b:free` | Ilmainen. Suomen kielen laatua ei ole testattu, joten vertaa sitä itse. |
+| OpenRouter | (oletus) | `qwen/qwen3-embedding-8b` | Monikielinen ja edullinen. |
+| Google AI Studio | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-embedding-001` | Toimii samalla Google-avaimella, jota kurssilla on jo käytetty. |
+| LM Studio | `http://localhost:1234/v1` | ladatun mallin nimi | Paikallinen, eikä dokumentteja lähetetä minnekään. Lataa LM Studiossa esimerkiksi `bge-m3`- tai `multilingual-e5`-mallin GGUF-versio. Mallin tarkan nimen näet osoitteesta `http://localhost:1234/v1/models`. API-avaimeksi kelpaa mikä tahansa teksti. |
+
+Kaikki OpenRouterin embedding-mallit hintoineen: <https://openrouter.ai/models?output_modalities=embeddings>.
+
+Pilvipalveluun lähetetään dokumenttien koko teksti. Älä siis käytä tätä luottamuksellisille dokumenteille.
+
+### Käyttö
+
+```bash
+export EMBEDDING_MALLI=baai/bge-m3
+export EMBEDDING_API_KEY=sk-or-v1-...    # OpenRouterin avain
+./run.sh lisaa                           # pakollinen aina, kun malli vaihtuu
+./run.sh hae "kadotin avaimen"
+```
+
+`lisaa`-komento tulostaa ensimmäiselle riville, mitä mallia se käyttää. Oletusmalliin pääset takaisin komennolla `unset EMBEDDING_MALLI`. Sen jälkeen aja `./run.sh lisaa` uudelleen.
+
+**Samat muuttujat tarvitaan myös MCP-palvelimelle.** Palvelin hakee samalla mallilla, jolla dokumentit tallennettiin. Jos malli vaihtuu kesken, haku antaa virheen tai huonoja tuloksia. Joko käynnistä `opencode` samassa terminaalissa, jossa annoit `export`-komennot, tai lisää muuttujat tiedostoon `opencode.json`:
+
+```json
+"dokumentit": {
+  "type": "local",
+  "command": ["uv", "run", "palvelin.py"],
+  "enabled": true,
+  "environment": {
+    "EMBEDDING_MALLI": "baai/bge-m3",
+    "EMBEDDING_API_KEY": "{env:OPENROUTER_API_KEY}"
+  }
+}
+```
+
+`{env:OPENROUTER_API_KEY}` hakee avaimen ympäristömuuttujasta, joten avain ei päädy tiedostoon eikä GitHubiin.
+
+Kontissa LM Studion osoite on `http://host.docker.internal:1234/v1` (Docker) tai `http://host.containers.internal:1234/v1` (Podman). Muuttujat annetaan kontille valitsimella `-e`, esimerkiksi `-e EMBEDDING_MALLI=baai/bge-m3 -e EMBEDDING_API_KEY`.
+
+### Mitä raportoit
+
+Aja samat hakukysymykset (vaihe 5) `hae`-komennolla sekä oletusmallilla että monikielisellä mallilla. Kirjaa jokaisesta kysymyksestä, mistä dokumentista ensimmäinen osuma löytyi kummallakin mallilla. Huomaa, että eri mallien etäisyysluvut eivät ole keskenään vertailukelpoisia. Vertaa siis vain sitä, löytyikö oikea dokumentti.
+
 ## Vaihtoehto: kehityskontti
 
 **Kontin käyttö on vapaaehtoista.** Jos `uv sync` ja OpenCode toimivat koneellasi, voit ohittaa tämän kohdan.
@@ -256,13 +315,14 @@ Raportin voi palauttaa myös PDF:nä.
 - **Hyvä:** lisäksi vaihe 6 tehty ja raportin kysymyksiin vastattu perustellusti.
 - **Kiitettävä:** lisäksi yksi lisätehtävä:
   - vaiheen 5 kysymykset kysytty kahdella eri mallilla (esimerkiksi paikallinen ja pilvimalli) ja tuloksia verrattu
-  - kokeiltu monikielistä embedding-mallia ja verrattu suomenkielisten kysymysten hakutuloksia
+  - kokeiltu monikielistä embedding-mallia ja verrattu suomenkielisten kysymysten hakutuloksia (ks. [Lisätehtävä: monikielinen embedding-malli](#lisätehtävä-monikielinen-embedding-malli))
   - palvelimeen lisätty oma, kolmas työkalu
 
 ## Ongelmatilanteita
 
 - **`Kokoelma on tyhjä`:** aja ensin `./run.sh lisaa`.
-- **Hakutulokset ovat huonoja suomeksi:** Chroman oletusmalli (all-MiniLM-L6-v2) on koulutettu pääasiassa englanniksi. Tämä on tehtävän kannalta kiinnostava havainto, joten kirjaa se raporttiin.
+- **Hakutulokset ovat huonoja suomeksi:** Chroman oletusmalli (all-MiniLM-L6-v2) on koulutettu pääasiassa englanniksi. Tämä on tehtävän kannalta kiinnostava havainto, joten kirjaa se raporttiin. Voit kokeilla monikielistä mallia lisätehtävänä.
+- **`Embedding dimension ... does not match` tai muu virhe mallin vaihdon jälkeen:** tallennus ja haku käyttävät eri mallia. Aja `./run.sh lisaa` ja tarkista, että palvelimella on samat `EMBEDDING_*`-muuttujat.
 - **OpenCode ei näe työkaluja:** käynnistä OpenCode samassa kansiossa, jossa `opencode.json` on, ja tarkista `opencode mcp list`.
 - **Muutokset `docs/`-kansioon eivät näy OpenCodessa:** aja `./run.sh lisaa` ja käynnistä OpenCode uudelleen.
 - **`npx: command not found`:** asenna Node.js tai ota vaiheen 3 kuvat OpenCodesta Inspectorin sijaan.
